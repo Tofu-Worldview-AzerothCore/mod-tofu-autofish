@@ -11,7 +11,7 @@ Fork of [mod-autofish](https://github.com/Flerp/mod-autofish) by Flerp, which re
 
 ## Install
 
-Clone into `modules/` of your AzerothCore source, re-run CMake, and rebuild. Copy `conf/mod_autofish.conf.dist` to `mod_autofish.conf`.
+Clone into your AzerothCore source: `git clone https://github.com/Tofu-Worldview-AzerothCore/mod-tofu-autofish modules/mod-autofish`, re-run CMake, and rebuild. Copy `conf/mod_autofish.conf.dist` to `mod_autofish.conf`.
 
 Requires the mod-playerbots fork and a client patch that adds spells 900020 and 900021 to Spell.dbc.
 
