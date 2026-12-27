@@ -82,10 +82,10 @@ AutoFish.RequiredItemId = 0
 AutoFish.RequiredEquipId = 0
 
 ########################################
-# Tofu Worldview: Auto-Fishing toggle (fork cdenq/wow-tofuworld-autofish)
+# Auto-Fishing toggle
 ########################################
 #
-#    The settings above drive upstream's behavior for the normal Fishing spell (auto-reel and one recast after each catch). Tofu Worldview runs with AutoFish.Enabled = 0, so normal Fishing is stock, and uses the toggle below instead.
+#    The settings above drive the auto-reel mode of the normal Fishing spell. The toggle below is a separate Auto-Fishing spell; set AutoFish.Enabled = 0 to use only the toggle.
 #
 #    AutoFish.Toggle.Enable
 #        Description: Teaches the Auto-Fishing spell (900020) to every character that knows Fishing (random and addclass bots excluded). Casting it toggles the buff "Fishing the Day Away..." (900021); while it is on, bites are reeled in and looted automatically and Fishing is recast until the buff ends. Needs the module's spell SQL and the client patch with both spells.

@@ -1,17 +1,13 @@
 /*
- * Tofu Worldview: Auto-Fishing (fork cdenq/wow-tofuworld-autofish, branch tofu)
- *
- * Spell 900020 Auto-Fishing (spellbook, learned with Fishing) toggles buff 900021 "Fishing the Day Away...". While the buff is on, every AutoFish.Toggle.TickMs:
- * - a bobber with a bite is clicked for the player and the catch is looted straight into the bags;
- * - with no bobber out and nothing being cast, the player's highest Fishing rank is cast as a normal (non-triggered) spell, so the channel bar, the fishing pole requirement, and the stock errors all apply; it waits AutoFish.Toggle.RecastDelayMs after a catch and AutoFish.Toggle.RetryDelayMs after a cast that produced no bobber, and keeps trying;
- * - with AutoFish.Toggle.PreventAfk, the player never goes AFK: the client's AFK request (CMSG_MESSAGECHAT type CHAT_MSG_AFK, which the client sends both for its own idle auto-AFK and for a typed /afk) is dropped before the core handles it, an AFK flag already set is cleared when the buff starts, and the flag is cleared at every check as a fallback. Without the buff, AFK is stock.
- * - with AutoFish.Toggle.BlockIdleLogout, CMSG_LOGOUT_REQUEST from the player's client is dropped with no answer, so the client's own inactivity logout does not end the session. The client marks a logout as pending when it asks and does not ask again until it is answered; a refusal clears that mark, so an idle client prints its inactivity warning and asks again at once, over and over. When the buff ends, SMSG_LOGOUT_CANCEL_ACK clears the mark, and Logout, Exit Game, and the inactivity logout work as stock again. The client sends the same request for all three, so Logout and Exit Game do nothing while the buff is on; the chat explanation is sent once per buff session. A closed client or a dropped connection still logs out.
- * The buff ends when the player moves (aura interrupt flag MOVE, removed by the core), unequips the fishing pole (the core removes item-dependent auras), enters combat, has a catch that does not fit in the bags (exact per-item check by Player::StoreLootItem; the loot window stays open so nothing is lost), fails AutoFish.Toggle.MaxFailedCasts casts in a row, casts Auto-Fishing again, cancels the buff, dies, or logs out.
- *
- * Runs in PlayerScript::OnPlayerUpdate (the player's map thread), so it only touches that player's own objects. Per-player state lives in Player::CustomData. The logout and AFK checks run in ServerScript::CanPacketReceive, which WorldSession::Update calls just before the opcode's handler; CMSG_LOGOUT_REQUEST and CMSG_MESSAGECHAT are PROCESS_THREADUNSAFE, so that is the world thread, the same thread and moment as the stock handlers, which read and change the same player state.
+ * Auto-Fishing: spell 900020 toggles buff 900021 "Fishing the Day Away...".
+ * While the buff is on, bites are reeled in and looted into the bags, and the
+ * highest Fishing rank is recast as a normal spell. Optional: no AFK flag and no
+ * client idle logout while the buff is on.
+ * The buff ends on movement, combat, unequipping the pole, full bags, repeated
+ * failed casts, a second cast, cancel, death, or logout.
+ * The fishing loop runs in OnPlayerUpdate (map thread); the AFK and logout checks
+ * run in CanPacketReceive on the world thread, like the stock handlers.
  * Random and addclass bots never learn the spell.
- *
- * Written against mod-playerbots/azerothcore-wotlk 020e207 and cdenq/wow-tofuworld-playerbots tofu 1555b0f.
  */
 
 #include "Chat.h"
@@ -109,7 +105,7 @@ namespace TofuAutoFish
         ChatHandler(player->GetSession()).SendSysMessage(std::string("Fishing the Day Away has ended: ") + reason);
     }
 
-    // Answers a logout request that was dropped while the buff was on: the client forgets it, so the next one (clicked or idle) is sent and handled as stock. Harmless when the client has already cancelled by itself.
+    // Answers a logout request dropped while the buff was on, so the client's next request is handled as stock.
     void ReleaseLogout(Player* player)
     {
         State* state = player->CustomData.Get<State>(STATE_KEY);
@@ -138,7 +134,8 @@ namespace TofuAutoFish
         return go;
     }
 
-    // Stores every item of the open loot that is the player's to take. Player::StoreLootItem checks each item against the bags exactly (stacks included) and sends the stock error when it does not fit. Returns false if anything could not be stored; the loot window is then left open so the player can make room and take it by hand.
+    // Stores the player's items from the open loot. Returns false if any item did not fit;
+    // the loot window then stays open so nothing is lost.
     bool LootEverything(Player* player)
     {
         ObjectGuid lootGuid = player->GetLootGUID();
@@ -385,7 +382,8 @@ public:
     }
 
 private:
-    // True for a request that would set the AFK flag: chat type CHAT_MSG_AFK while the player is not AFK. The packet starts with the uint32 chat type (HandleMessagechatOpcode reads it the same way); a copy is read so the core's read position is untouched. With the flag already set (only possible if the fallback clear has not run yet) the request is let through, since it can only clear the flag or change the AFK message.
+    // True for a CHAT_MSG_AFK request while the player is not AFK. Reads the chat type from a copy
+    // so the core's read position is untouched. With the flag already set, the request is let through.
     static bool IsAfkRequest(Player* player, WorldPacket const& packet)
     {
         if (player->isAFK() || packet.size() < sizeof(uint32))
