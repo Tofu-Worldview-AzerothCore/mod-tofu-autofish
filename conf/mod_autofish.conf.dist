@@ -88,7 +88,7 @@ AutoFish.RequiredEquipId = 0
 #    The settings above drive the auto-reel mode of the normal Fishing spell. The toggle below is a separate Auto-Fishing spell; set AutoFish.Enabled = 0 to use only the toggle.
 #
 #    AutoFish.Toggle.Enable
-#        Description: Teaches the Auto-Fishing spell (900020) to every character that knows Fishing (random and addclass bots excluded). Casting it toggles the buff "Fishing the Day Away..." (900021); while it is on, bites are reeled in and looted automatically and Fishing is recast until the buff ends. Needs the module's spell SQL and the client patch with both spells.
+#        Description: Teaches the Auto-Fishing spell (900020) to every character that knows Fishing (random and addclass bots excluded). Casting it toggles the buff "Fishing the Day Away" (900021); while it is on, bites are reeled in and looted automatically and Fishing is recast until the buff ends. Needs the module's spell SQL and the client patch with both spells.
 #        Default:     0 - Disabled
 #                     1 - Enabled
 #

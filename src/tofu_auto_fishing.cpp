@@ -1,5 +1,5 @@
 /*
- * Auto-Fishing: spell 900020 toggles buff 900021 "Fishing the Day Away...".
+ * Auto-Fishing: spell 900020 toggles buff 900021 "Fishing the Day Away".
  * While the buff is on, bites are reeled in and looted into the bags, and the
  * highest Fishing rank is recast as a normal spell. Optional: no AFK flag and no
  * client idle logout while the buff is on.
